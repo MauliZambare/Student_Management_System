@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Student Management System</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f8;
+            padding: 20px;
+        }
+
+        h2 {
+            text-align: center;
+        }
+
+        form {
+            background: white;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        input, button {
+            width: 100%;
+            padding: 10px;
+            margin-top: 8px;
+        }
+
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: center;
+        }
+
+        th {
+            background-color: #007bff;
+            color: white;
+        }
+
+        .btn-delete {
+            background-color: red;
+        }
+
+        .btn-update {
+            background-color: green;
+        }
+    </style>
+</head>
+<body>
+
+<h2>Student Management System</h2>
+
+<!-- Hidden field for update -->
+<form onsubmit="saveStudent(event)">
+    <input type="hidden" id="studentId">
+
+    <input type="text" id="name" placeholder="Student Name" required>
+    <input type="text" id="branch" placeholder="Branch" required>
+    <input type="number" id="percentage" placeholder="Percentage" required>
+
+    <button type="submit">Save Student</button>
+</form>
+
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Branch</th>
+            <th>Percentage</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody id="studentTable"></tbody>
+</table>
+
+<script>
+    const API_URL = "http://localhost:8080";
+
+    // Load all students
+    function loadStudents() {
+        fetch(API_URL + "/students")
+            .then(res => res.json())
+            .then(data => {
+                let rows = "";
+                data.forEach(student => {
+                    rows += `
+                        <tr>
+                            <td>${student.id}</td>
+                            <td>${student.name}</td>
+                            <td>${student.branch}</td>
+                            <td>${student.percentage}</td>
+                            <td>
+                                <button class="btn-update" onclick="editStudent(${student.id}, '${student.name}', '${student.branch}', ${student.percentage})">Update</button>
+                                <button class="btn-delete" onclick="deleteStudent(${student.id})">Delete</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+                document.getElementById("studentTable").innerHTML = rows;
+            });
+    }
+
+    // Add or Update student
+    function saveStudent(event) {
+        event.preventDefault();
+
+        const id = document.getElementById("studentId").value;
+
+        const student = {
+            name: document.getElementById("name").value,
+            branch: document.getElementById("branch").value,
+            percentage: document.getElementById("percentage").value
+        };
+
+        // ADD
+        if (id === "") {
+            fetch(API_URL + "/student/add", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(student)
+            }).then(() => {
+                loadStudents();
+                event.target.reset();
+            });
+        }
+        // UPDATE
+        else {
+            fetch(API_URL + "/student/update/" + id, {
+                method: "PUT"
+            }).then(() => {
+                loadStudents();
+                event.target.reset();
+                document.getElementById("studentId").value = "";
+            });
+        }
+    }
+
+    // Fill form for update
+    function editStudent(id, name, branch, percentage) {
+        document.getElementById("studentId").value = id;
+        document.getElementById("name").value = name;
+        document.getElementById("branch").value = branch;
+        document.getElementById("percentage").value = percentage;
+    }
+
+    // Delete student
+    function deleteStudent(id) {
+        if (confirm("Are you sure you want to delete?")) {
+            fetch(API_URL + "/student/delete/" + id, {
+                method: "DELETE"
+            }).then(() => loadStudents());
+        }
+    }
+
+    window.onload = loadStudents;
+</script>
+
+</body>
+</html>
